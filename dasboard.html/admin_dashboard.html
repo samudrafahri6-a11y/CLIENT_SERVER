@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Admin - Rasa Nusantara</title>
+    <link rel="stylesheet" href="../dasboard.html/admin_dashboard.css?v=20261124-2">
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">Rasa Nusantara</p>
+            <h1>Panel Admin</h1>
+        </div>
+        <div class="admin-actions">
+            <span>Login sebagai <strong>{{ADMIN_USERNAME}}</strong></span>
+            <a class="logout-button" href="admin_resep.php">Kelola resep</a>
+            <a class="logout-button" href="admin_accounts.php">Akun admin</a>
+            <form action="api/admin_logout.php" method="post">
+                <button class="logout-button" type="submit">Keluar</button>
+            </form>
+        </div>
+    </header>
+    <main class="dashboard">
+        <section class="summary-card">
+            <p class="eyebrow">Total akun terdaftar</p>
+            <strong class="total-number">{{TOTAL_USERS}}</strong>
+            <p>Data umur dan gender yang belum pernah diminta saat pendaftaran akan ditandai “Belum diisi”.</p>
+        </section>
+
+        {{NOTICE}}
+
+        <section class="charts-grid" aria-label="Ringkasan pengguna">
+            <article class="panel">
+                <h2>Pengguna berdasarkan gender</h2>
+                <div class="donut-layout">
+                    {{GENDER_CHART}}
+                    {{GENDER_LEGEND}}
+                </div>
+            </article>
+            <article class="panel">
+                <h2>Pengguna berdasarkan kelompok umur</h2>
+                <div class="age-chart-wrap">{{AGE_CHART}}</div>
+            </article>
+            <article class="panel">
+                <h2>Pengguna berdasarkan negara</h2>
+                <div class="chart">{{COUNTRY_CHART}}</div>
+            </article>
+        </section>
+
+        <section class="panel users-panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Daftar pengguna</h2>
+                    <p>Diurutkan dari jumlah login berhasil terbanyak. Penghitungan dimulai setelah fitur ini dipasang.</p>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama pengguna</th>
+                            <th>Gender</th>
+                            <th>Kelompok umur</th>
+                            <th>Lokasi</th>
+                            <th>Login berhasil</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>{{USER_ROWS}}</tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

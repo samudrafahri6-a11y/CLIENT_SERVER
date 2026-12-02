@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="Desain.css?v=20261126-14">
+    <title>Rasa Nusantara | Resep Makanan Khas Indonesia</title>
+</head>
+<body>
+    <div class="konten">
+        <nav class="penutup-menu">
+            <div class="logo">
+                <img class="foto" src="logo-nusa-rasa-v2.svg" alt="">
+                <span class="brand-name">Rasa Nusantara</span>
+            </div>
+            <ul class="menu-utama menu-tamu" id="guestMenu">
+                <li><a href="#beranda" class="aktif">Beranda</a></li>
+                <li><a href="#daftar" id="bukaRegisterLanding">Daftar</a></li>
+                <li><a href="#" class="tombol-login">Login</a></li>
+            </ul>
+            <ul class="menu-utama menu-sesi" id="userMenu" hidden>
+                <li><a href="#" id="bukaProfil">Profil</a></li>
+                <li>
+                    <form action="koneksi.php/api/logout.php" method="post">
+                        <button class="tombol-keluar" type="submit">Keluar</button>
+                    </form>
+                </li>
+            </ul>
+            <ul class="menu-utama menu-sesi" id="adminMenu" hidden>
+                <li><a href="koneksi.php/admin_dashboard.php">Panel Admin</a></li>
+                <li>
+                    <form action="koneksi.php/api/admin_logout.php" method="post">
+                        <button class="tombol-keluar" type="submit">Keluar</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+
+        <main class="map-home" id="beranda">
+            <section class="resep-explorer" aria-labelledby="explorerTitle">
+                <div class="resep-toolbar">
+                    <div>
+                        <p class="section-kicker">Eksplorasi Nusantara</p>
+                        <h1 id="explorerTitle">Pilih Provinsi dan Temukan Resep</h1>
+                    </div>
+                    <label class="resep-search">
+                        <span>Cari resep</span>
+                        <input id="recipeSearch" type="search" placeholder="Contoh: Rendang">
+                    </label>
+                </div>
+
+                <div class="resep-layout">
+                    <div class="peta-panel">
+                        <div class="map-toolbar">
+                            <p class="map-help">Pilih provinsi untuk melihat hidangan khas daerahnya.</p>
+                            <div class="map-legend" role="img" aria-label="Centang hijau berarti resep tersedia. Tanda garis abu-abu berarti resep belum tersedia.">
+                                <span><i class="map-legend-dot tersedia" aria-hidden="true">✓</i>Ada resep</span>
+                                <span><i class="map-legend-dot kosong" aria-hidden="true">−</i>Resep belum tersedia</span>
+                            </div>
+                        </div>
+                        <div class="province-map" id="provinceMap" aria-label="Pilih provinsi dari peta"></div>
+                    </div>
+                    <button class="recipe-panel-backdrop" id="recipePanelBackdrop" type="button" aria-label="Tutup menu resep" aria-hidden="true" tabindex="-1"></button>
+                    <aside class="recipe-panel" id="recipePanel" aria-hidden="true">
+                        <div class="recipe-panel-handle" aria-hidden="true"></div>
+                        <div class="recipe-panel-heading">
+                            <div>
+                                <p class="section-kicker">Provinsi terpilih</p>
+                                <h2 id="provinceTitle">Pilih provinsi</h2>
+                                <p id="provinceIntro" class="province-intro" hidden></p>
+                            </div>
+                            <div class="recipe-panel-actions">
+                                <button id="favoriteFilter" class="favorite-filter" type="button">Favorit</button>
+                                <button id="closeRecipePanel" class="close-recipe-panel" type="button" aria-label="Tutup menu">&times;</button>
+                            </div>
+                        </div>
+                        <div id="recipeStatus" class="recipe-status" role="status">Memuat resep...</div>
+                        <div id="recipeGrid" class="recipe-grid"></div>
+                    </aside>
+                </div>
+            </section>
+
+            <dialog id="recipeDialog" class="recipe-dialog">
+                <button id="closeRecipeDialog" class="dialog-close" type="button" aria-label="Tutup">&times;</button>
+                <div id="recipeDetail"></div>
+            </dialog>
+
+            <dialog id="profileDialog" class="recipe-dialog profile-dialog" aria-labelledby="profileTitle">
+                <button id="closeProfileDialog" class="dialog-close" type="button" aria-label="Tutup profil">&times;</button>
+                <p class="section-kicker">Akun Anda</p>
+                <h2 id="profileTitle">Profil</h2>
+                <p id="profileStatus" class="profile-status" role="status" aria-live="polite"></p>
+                <dl class="profile-grid">
+                    <div><dt>Nama pengguna</dt><dd id="profileUsername">-</dd></div>
+                    <div><dt>Gender</dt><dd id="profileGender">-</dd></div>
+                    <div><dt>Kelompok umur</dt><dd id="profileAge">-</dd></div>
+                    <div><dt>Lokasi</dt><dd id="profileLocation">-</dd></div>
+                </dl>
+                <section class="profile-favorites" aria-labelledby="profileFavoritesTitle">
+                    <h3 id="profileFavoritesTitle">Resep favorit</h3>
+                    <p id="profileFavoritesStatus" class="profile-status" role="status" aria-live="polite">Memuat favorit...</p>
+                    <div id="profileFavoritesList"></div>
+                </section>
+            </dialog>
+        </main>
+
+        <div class="modal-login" id="loginModal" aria-hidden="true">
+            <div class="kotak-login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+                <button class="tutup-login" type="button" aria-label="Tutup">&times;</button>
+                <h2 id="loginTitle">Login</h2>
+                <p class="pesan-login">Tolong Login Dulu.</p>
+                <form id="loginForm" action="koneksi.php/api/login.php" method="post">
+                    <label for="nama">Nama</label>
+                    <input id="nama" name="nama" type="text" placeholder="Masukkan nama" autocomplete="username" required>
+
+                    <label for="password">Password</label>
+                    <div class="kolom-password">
+                        <input id="password" name="password" type="password" placeholder="Masukkan password" autocomplete="current-password" required aria-label="Password">
+                        <button id="togglePassword" class="lihat-password" type="button" aria-label="Tampilkan password" title="Tampilkan password">&#128065;</button>
+                    </div>
+
+                    <button class="kirim-login" type="submit">Masuk</button>
+                    <button class="buka-register" id="bukaRegister" type="button">Register</button>
+                    <button class="buka-register" id="bukaAdminGate" type="button">Khusus Admin</button>
+                </form>
+                <form id="registerForm" action="koneksi.php/api/register.php" method="post" hidden>
+                    <label for="namaRegister">Nama</label>
+                    <input id="namaRegister" name="nama" type="text" placeholder="Buat nama pengguna" autocomplete="username" maxlength="100" required>
+
+                    <label for="jenisKelaminRegister">Gender</label>
+                    <select id="jenisKelaminRegister" name="jenis_kelamin" required>
+                        <option value="" selected disabled>Pilih gender</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                        <option value="Tidak ingin menyebutkan">Tidak ingin menyebutkan</option>
+                    </select>
+
+                    <label for="kelompokUmurRegister">Kelompok umur</label>
+                    <select id="kelompokUmurRegister" name="kelompok_umur" required>
+                        <option value="" selected disabled>Pilih kelompok umur</option>
+                        <option value="Tidak ingin menyebutkan">Tidak ingin menyebutkan</option>
+                        <option value="Di bawah 20">Di bawah 20</option>
+                        <option value="20-25">20-25</option>
+                        <option value="26-30">26-30</option>
+                        <option value="31-35">31-35</option>
+                        <option value="36-40">36-40</option>
+                        <option value="41-45">41-45</option>
+                        <option value="46-50">46-50</option>
+                        <option value="51-55">51-55</option>
+                        <option value="56-60">56-60</option>
+                        <option value="61+">61+</option>
+                    </select>
+                    <p class="status-wilayah">Gender, kelompok umur, dan lokasi digunakan untuk statistik pengguna di panel admin.</p>
+
+                    <label for="negaraRegister">Negara</label>
+                    <select id="negaraRegister" name="negara" required>
+                        <option value="" selected disabled>Pilih negara</option>
+                        <option>Afganistan</option>
+                        <option>Afrika Selatan</option>
+                        <option>Albania</option>
+                        <option>Aljazair</option>
+                        <option>Amerika Serikat</option>
+                        <option>Andorra</option>
+                        <option>Angola</option>
+                        <option>Antigua dan Barbuda</option>
+                        <option>Arab Saudi</option>
+                        <option>Argentina</option>
+                        <option>Armenia</option>
+                        <option>Australia</option>
+                        <option>Austria</option>
+                        <option>Azerbaijan</option>
+                        <option>Bahama</option>
+                        <option>Bahrain</option>
+                        <option>Bangladesh</option>
+                        <option>Barbados</option>
+                        <option>Belanda</option>
+                        <option>Belarus</option>
+                        <option>Belgia</option>
+                        <option>Belize</option>
+                        <option>Benin</option>
+                        <option>Bhutan</option>
+                        <option>Bolivia</option>
+                        <option>Bosnia dan Herzegovina</option>
+                        <option>Botswana</option>
+                        <option>Brasil</option>
+                        <option>Britania Raya</option>
+                        <option>Brunei Darussalam</option>
+                        <option>Bulgaria</option>
+                        <option>Burkina Faso</option>
+                        <option>Burundi</option>
+                        <option>Cabo Verde</option>
+                        <option>Chad</option>
+                        <option>Ceko</option>
+                        <option>Chile</option>
+                        <option>China</option>
+                        <option>Denmark</option>
+                        <option>Djibouti</option>
+                        <option>Dominika</option>
+                        <option>Ekuador</option>
+                        <option>El Salvador</option>
+                        <option>Eritrea</option>
+                        <option>Estonia</option>
+                        <option>Eswatini</option>
+                        <option>Etiopia</option>
+                        <option>Fiji</option>
+                        <option>Filipina</option>
+                        <option>Finlandia</option>
+                        <option>Gabon</option>
+                        <option>Gambia</option>
+                        <option>Georgia</option>
+                        <option>Ghana</option>
+                        <option>Grenada</option>
+                        <option>Guatemala</option>
+                        <option>Guinea</option>
+                        <option>Guinea-Bissau</option>
+                        <option>Guinea Khatulistiwa</option>
+                        <option>Guyana</option>
+                        <option>Haiti</option>
+                        <option>Honduras</option>
+                        <option>Hungaria</option>
+                        <option>India</option>
+                        <option>Indonesia</option>
+                        <option>Irak</option>
+                        <option>Iran</option>
+                        <option>Irlandia</option>
+                        <option>Islandia</option>
+                        <option>Israel</option>
+                        <option>Italia</option>
+                        <option>Jamaika</option>
+                        <option>Jepang</option>
+                        <option>Jerman</option>
+                        <option>Kamboja</option>
+                        <option>Kamerun</option>
+                        <option>Kanada</option>
+                        <option>Kazakhstan</option>
+                        <option>Kenya</option>
+                        <option>Kepulauan Marshall</option>
+                        <option>Kepulauan Solomon</option>
+                        <option>Kiribati</option>
+                        <option>Kolombia</option>
+                        <option>Komoro</option>
+                        <option>Kongo</option>
+                        <option>Korea Selatan</option>
+                        <option>Korea Utara</option>
+                        <option>Kosta Rika</option>
+                        <option>Kroasia</option>
+                        <option>Kuba</option>
+                        <option>Kuwait</option>
+                        <option>Kyrgyzstan</option>
+                        <option>Laos</option>
+                        <option>Latvia</option>
+                        <option>Lebanon</option>
+                        <option>Lesotho</option>
+                        <option>Liberia</option>
+                        <option>Libya</option>
+                        <option>Liechtenstein</option>
+                        <option>Lituania</option>
+                        <option>Luksemburg</option>
+                        <option>Madagaskar</option>
+                        <option>Makedonia Utara</option>
+                        <option>Malawi</option>
+                        <option>Malaysia</option>
+                        <option>Maladewa</option>
+                        <option>Mali</option>
+                        <option>Malta</option>
+                        <option>Maroko</option>
+                        <option>Mauritania</option>
+                        <option>Mauritius</option>
+                        <option>Meksiko</option>
+                        <option>Mesir</option>
+                        <option>Mikronesia</option>
+                        <option>Moldova</option>
+                        <option>Monako</option>
+                        <option>Mongolia</option>
+                        <option>Montenegro</option>
+                        <option>Mozambik</option>
+                        <option>Myanmar</option>
+                        <option>Namibia</option>
+                        <option>Nauru</option>
+                        <option>Nepal</option>
+                        <option>Niger</option>
+                        <option>Nigeria</option>
+                        <option>Nikaragua</option>
+                        <option>Norwegia</option>
+                        <option>Oman</option>
+                        <option>Pakistan</option>
+                        <option>Palau</option>
+                        <option>Palestina</option>
+                        <option>Panama</option>
+                        <option>Pantai Gading</option>
+                        <option>Papua Nugini</option>
+                        <option>Paraguay</option>
+                        <option>Peru</option>
+                        <option>Polandia</option>
+                        <option>Portugal</option>
+                        <option>Prancis</option>
+                        <option>Qatar</option>
+                        <option>Republik Afrika Tengah</option>
+                        <option>Republik Demokratik Kongo</option>
+                        <option>Republik Dominika</option>
+                        <option>Rumania</option>
+                        <option>Rusia</option>
+                        <option>Rwanda</option>
+                        <option>Saint Kitts dan Nevis</option>
+                        <option>Saint Lucia</option>
+                        <option>Saint Vincent dan Grenadines</option>
+                        <option>Samoa</option>
+                        <option>San Marino</option>
+                        <option>Sao Tome dan Principe</option>
+                        <option>Selandia Baru</option>
+                        <option>Senegal</option>
+                        <option>Serbia</option>
+                        <option>Seychelles</option>
+                        <option>Sierra Leone</option>
+                        <option>Singapura</option>
+                        <option>Siprus</option>
+                        <option>Slovakia</option>
+                        <option>Slovenia</option>
+                        <option>Somalia</option>
+                        <option>Spanyol</option>
+                        <option>Sri Lanka</option>
+                        <option>Sudan</option>
+                        <option>Sudan Selatan</option>
+                        <option>Suriah</option>
+                        <option>Suriname</option>
+                        <option>Swedia</option>
+                        <option>Swiss</option>
+                        <option>Tajikistan</option>
+                        <option>Tanzania</option>
+                        <option>Thailand</option>
+                        <option>Timor-Leste</option>
+                        <option>Togo</option>
+                        <option>Tonga</option>
+                        <option>Trinidad dan Tobago</option>
+                        <option>Tunisia</option>
+                        <option>Turki</option>
+                        <option>Turkmenistan</option>
+                        <option>Tuvalu</option>
+                        <option>Uganda</option>
+                        <option>Ukraina</option>
+                        <option>Uni Emirat Arab</option>
+                        <option>Uruguay</option>
+                        <option>Uzbekistan</option>
+                        <option>Vanuatu</option>
+                        <option>Vatikan</option>
+                        <option>Venezuela</option>
+                        <option>Vietnam</option>
+                        <option>Yaman</option>
+                        <option>Yordania</option>
+                        <option>Yunani</option>
+                        <option>Zambia</option>
+                        <option>Zimbabwe</option>
+                    </select>
+                    <p class="status-wilayah">Pilih negara. Jika memilih Indonesia, pilihan provinsi, kota/kabupaten, dan kecamatan akan muncul.</p>
+
+                    <div id="wilayahIndonesia" hidden>
+                        <label for="provinsiRegister">Provinsi</label>
+                        <select id="provinsiRegister" name="provinsi" disabled>
+                            <option value="">Pilih provinsi</option>
+                        </select>
+
+                        <label for="kotaKabupatenRegister">Kota/Kabupaten</label>
+                        <select id="kotaKabupatenRegister" name="kota_kabupaten" disabled>
+                            <option value="">Pilih kota/kabupaten</option>
+                        </select>
+
+                        <label for="kecamatanRegister">Kecamatan</label>
+                        <select id="kecamatanRegister" name="kecamatan" disabled>
+                            <option value="">Pilih kecamatan</option>
+                        </select>
+                    </div>
+                    <p class="status-wilayah" id="statusWilayah" role="status" aria-live="polite"></p>
+
+                    <label for="passwordRegister">Password</label>
+                    <input id="passwordRegister" name="password" type="password" placeholder="8 sampai 72 karakter" autocomplete="new-password" minlength="8" maxlength="72" required>
+
+                    <label for="konfirmasiPassword">Konfirmasi password</label>
+                    <input id="konfirmasiPassword" name="konfirmasi_password" type="password" placeholder="Ulangi password" autocomplete="new-password" required>
+
+                    <button class="kirim-login" type="submit">Daftar</button>
+                    <button class="buka-register" id="kembaliKeLogin" type="button">Kembali ke Login</button>
+                </form>
+                <form id="adminGateForm" action="koneksi.php/api/admin_gate.php" method="post" hidden>
+                    <label for="adminGatePassword">Password akses admin</label>
+                    <input id="adminGatePassword" name="password" type="password" placeholder="Masukkan password akses" autocomplete="current-password" required>
+
+                    <button class="kirim-login" type="submit">Verifikasi akses</button>
+                    <button class="buka-register" id="kembaliDariAdminGate" type="button">Kembali ke Login</button>
+                </form>
+                <form id="adminLoginForm" action="koneksi.php/api/admin_login.php" method="post" hidden>
+                    <label for="namaAdmin">Nama akun admin</label>
+                    <input id="namaAdmin" name="nama" type="text" placeholder="Masukkan nama akun admin" autocomplete="username" maxlength="100" required>
+
+                    <label for="passwordAdmin">Password akun admin</label>
+                    <input id="passwordAdmin" name="password" type="password" placeholder="Masukkan password akun admin" autocomplete="current-password" required>
+
+                    <button class="kirim-login" type="submit">Masuk sebagai Admin</button>
+                    <button class="buka-register" id="kembaliKeAdminGate" type="button">Kembali</button>
+                </form>
+                <p class="status-form" id="formStatus" role="status"></p>
+            </div>
+        </div>
+    </div>
+    <script src="jv.js?v=20261126-8"></script>
+</body>
+</html>
