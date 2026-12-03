@@ -1,0 +1,8 @@
+{
+  "name": "samudrafahri6-a11y/client-server",
+  "description": "Rasa Nusantara web application",
+  "require": {
+    "php": "^8.2",
+    "phpmailer/phpmailer": "^6.10"
+  }
+}

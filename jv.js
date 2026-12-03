@@ -12,6 +12,7 @@ const formRegister = ambil('registerForm');
 const formAdminGate = ambil('adminGateForm');
 const formAdminLogin = ambil('adminLoginForm');
 const namaRegisterInput = ambil('namaRegister');
+const emailRegisterInput = ambil('emailRegister');
 const jenisKelaminRegisterInput = ambil('jenisKelaminRegister');
 const kelompokUmurRegisterInput = ambil('kelompokUmurRegister');
 const passwordRegisterInput = ambil('passwordRegister');
@@ -25,12 +26,17 @@ const statusWilayah = ambil('statusWilayah');
 const tombolBukaRegister = ambil('bukaRegister');
 const tombolBukaRegisterLanding = ambil('bukaRegisterLanding');
 const tombolKembaliKeLogin = ambil('kembaliKeLogin');
+const tombolKembaliKeLoginDariVerifikasi = ambil('kembaliKeLoginDariVerifikasi');
 const tombolBukaAdminGate = ambil('bukaAdminGate');
 const tombolKembaliDariAdminGate = ambil('kembaliDariAdminGate');
 const tombolKembaliKeAdminGate = ambil('kembaliKeAdminGate');
 const adminGatePasswordInput = ambil('adminGatePassword');
 const namaAdminInput = ambil('namaAdmin');
 const passwordAdminInput = ambil('passwordAdmin');
+const formVerifyEmail = ambil('verifyEmailForm');
+const emailVerifyInput = ambil('emailVerify');
+const otpVerifyInput = ambil('otpVerify');
+const tombolKirimUlangOtp = ambil('resendOtp');
 const judulModal = ambil('loginTitle');
 const pesanModal = document.querySelector('.pesan-login');
 const tombolLihatPassword = ambil('togglePassword');
@@ -191,6 +197,7 @@ function tampilkanFormLogin() {
     formRegister.hidden = true;
     formAdminGate.hidden = true;
     formAdminLogin.hidden = true;
+    formVerifyEmail.hidden = true;
     judulModal.textContent = 'Login';
     pesanModal.textContent = 'Tolong Login Dulu.';
 }
@@ -200,6 +207,7 @@ function tampilkanFormRegister() {
     formRegister.hidden = false;
     formAdminGate.hidden = true;
     formAdminLogin.hidden = true;
+    formVerifyEmail.hidden = true;
     judulModal.textContent = 'Register';
     pesanModal.textContent = 'Buat akun baru.';
     statusForm.textContent = '';
@@ -207,11 +215,26 @@ function tampilkanFormRegister() {
     namaRegisterInput.focus();
 }
 
+function tampilkanFormVerifikasi(email = '') {
+    formLogin.hidden = true;
+    formRegister.hidden = true;
+    formAdminGate.hidden = true;
+    formAdminLogin.hidden = true;
+    formVerifyEmail.hidden = false;
+    emailVerifyInput.value = email;
+    judulModal.textContent = 'Verifikasi Email';
+    pesanModal.textContent = 'Masukkan kode 6 digit yang dikirim ke email Anda.';
+    statusForm.textContent = '';
+    statusForm.classList.remove('berhasil');
+    otpVerifyInput.focus();
+}
+
 function tampilkanFormAdminGate() {
     formLogin.hidden = true;
     formRegister.hidden = true;
     formAdminGate.hidden = false;
     formAdminLogin.hidden = true;
+    formVerifyEmail.hidden = true;
     judulModal.textContent = 'Khusus Admin';
     pesanModal.textContent = 'Verifikasi password akses admin terlebih dahulu.';
     statusForm.textContent = '';
@@ -225,6 +248,7 @@ function tampilkanFormAdminLogin() {
     formRegister.hidden = true;
     formAdminGate.hidden = true;
     formAdminLogin.hidden = false;
+    formVerifyEmail.hidden = true;
     judulModal.textContent = 'Login Admin';
     pesanModal.textContent = 'Masukkan akun admin untuk melanjutkan.';
     namaAdminInput.focus();
@@ -300,6 +324,12 @@ tombolKembaliKeLogin.addEventListener('click', () => {
     statusForm.classList.remove('berhasil');
     namaInput.focus();
 });
+tombolKembaliKeLoginDariVerifikasi.addEventListener('click', () => {
+    tampilkanFormLogin();
+    statusForm.textContent = '';
+    statusForm.classList.remove('berhasil');
+    namaInput.focus();
+});
 tombolKembaliDariAdminGate.addEventListener('click', () => {
     adminGatePasswordInput.value = '';
     tampilkanFormLogin();
@@ -351,6 +381,7 @@ formRegister.addEventListener('submit', async (event) => {
     event.preventDefault();
 
     const nama = namaRegisterInput.value.trim();
+    const email = emailRegisterInput.value.trim();
     const jenisKelamin = jenisKelaminRegisterInput.value;
     const kelompokUmur = kelompokUmurRegisterInput.value;
     const password = passwordRegisterInput.value;
@@ -360,9 +391,15 @@ formRegister.addEventListener('submit', async (event) => {
     const kotaKabupaten = namaPilihan(kotaKabupatenRegisterInput);
     const kecamatan = namaPilihan(kecamatanRegisterInput);
 
-    if (!nama || !jenisKelamin || !kelompokUmur || !negara || !password || !konfirmasiPassword) {
-        statusForm.textContent = 'Nama, gender, kelompok umur, negara, dan password wajib diisi.';
+    if (!nama || !email || !jenisKelamin || !kelompokUmur || !negara || !password || !konfirmasiPassword) {
+        statusForm.textContent = 'Nama, email, gender, kelompok umur, negara, dan password wajib diisi.';
         statusForm.classList.remove('berhasil');
+        return;
+    }
+    if (!emailRegisterInput.checkValidity()) {
+        statusForm.textContent = 'Masukkan alamat email yang valid.';
+        statusForm.classList.remove('berhasil');
+        emailRegisterInput.focus();
         return;
     }
 
@@ -398,6 +435,7 @@ formRegister.addEventListener('submit', async (event) => {
 
     await kirimForm(formRegister, {
         nama,
+        email,
         jenis_kelamin: jenisKelamin,
         kelompok_umur: kelompokUmur,
         negara,
@@ -406,13 +444,71 @@ formRegister.addEventListener('submit', async (event) => {
         kecamatan: negara === 'Indonesia' ? kecamatan : '',
         password,
         konfirmasi_password: konfirmasiPassword
-    }, () => {
-        tampilkanFormLogin();
-        statusForm.textContent = 'Pendaftaran berhasil. Silakan login.';
-        statusForm.classList.add('berhasil');
+    }, (result) => {
         namaInput.value = nama;
+        tampilkanFormVerifikasi(result.data && result.data.email ? result.data.email : email);
+        statusForm.textContent = result.message || 'Kode verifikasi telah dikirim ke email Anda.';
+        statusForm.classList.add('berhasil');
+    });
+});
+
+formVerifyEmail.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = emailVerifyInput.value.trim();
+    const otp = otpVerifyInput.value.trim();
+    if (!emailVerifyInput.checkValidity() || !/^\d{6}$/.test(otp)) {
+        statusForm.textContent = 'Masukkan email valid dan kode OTP 6 digit.';
+        statusForm.classList.remove('berhasil');
+        if (!emailVerifyInput.checkValidity()) emailVerifyInput.focus();
+        else otpVerifyInput.focus();
+        return;
+    }
+
+    await kirimForm(formVerifyEmail, { email, otp }, (result) => {
+        tampilkanFormLogin();
+        passwordInput.value = '';
+        otpVerifyInput.value = '';
+        statusForm.textContent = result.message || 'Email berhasil diverifikasi. Silakan login.';
+        statusForm.classList.add('berhasil');
         namaInput.focus();
     });
+});
+
+tombolKirimUlangOtp.addEventListener('click', async () => {
+    if (!emailVerifyInput.checkValidity()) {
+        statusForm.textContent = 'Masukkan email valid untuk mengirim ulang kode.';
+        statusForm.classList.remove('berhasil');
+        emailVerifyInput.focus();
+        return;
+    }
+
+    tombolKirimUlangOtp.disabled = true;
+    statusForm.textContent = 'Mengirim ulang kode...';
+    statusForm.classList.remove('berhasil');
+    try {
+        const response = await fetch('koneksi.php/api/resend-otp.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: emailVerifyInput.value.trim() })
+        });
+        const result = await response.json();
+        if (!response.ok || result.status !== 'success') {
+            throw new Error(result.message || 'Kode belum dapat dikirim ulang.');
+        }
+        statusForm.textContent = result.message || 'Kode baru telah dikirim.';
+        statusForm.classList.add('berhasil');
+    } catch (error) {
+        statusForm.textContent = error instanceof Error
+            ? error.message
+            : 'Kode belum dapat dikirim ulang. Periksa koneksi server.';
+        statusForm.classList.remove('berhasil');
+    } finally {
+        tombolKirimUlangOtp.disabled = false;
+    }
+});
+
+otpVerifyInput.addEventListener('input', () => {
+    otpVerifyInput.value = otpVerifyInput.value.replace(/\D/g, '').slice(0, 6);
 });
 
 formAdminGate.addEventListener('submit', async (event) => {
@@ -465,6 +561,11 @@ async function kirimForm(form, data, ketikaBerhasil) {
         const result = await response.json();
 
         if (!response.ok || result.status !== 'success') {
+            if (result.code === 'email_not_verified') {
+                tampilkanFormVerifikasi(result.email || '');
+                statusForm.textContent = result.message || 'Email belum diverifikasi.';
+                return;
+            }
             throw new Error(result.message || 'Permintaan belum dapat diproses.');
         }
 

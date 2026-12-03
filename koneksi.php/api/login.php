@@ -17,14 +17,21 @@ if ($username === '' || $password === '') {
     apiResponse(422, ['status' => 'error', 'message' => 'Nama dan password wajib diisi.']);
 }
 
-$statement = mysqli_prepare($conn, 'SELECT password FROM login WHERE username = ? LIMIT 1');
+$statement = mysqli_prepare($conn, '
+    SELECT l.password, l.is_verified, p.email
+    FROM login l
+    LEFT JOIN profil_pengguna p ON p.username = l.username
+    WHERE l.username = ?
+    LIMIT 1
+');
 if (!$statement) {
     apiResponse(500, ['status' => 'error', 'message' => 'Login belum dapat diproses.']);
 }
 
 mysqli_stmt_bind_param($statement, 's', $username);
 $querySucceeded = mysqli_stmt_execute($statement);
-mysqli_stmt_bind_result($statement, $storedPassword);
+$storedEmail = null;
+mysqli_stmt_bind_result($statement, $storedPassword, $isVerified, $storedEmail);
 $userFound = $querySucceeded && mysqli_stmt_fetch($statement);
 mysqli_stmt_close($statement);
 
@@ -45,6 +52,14 @@ if ($userFound && !$passwordValid && hash_equals((string) $storedPassword, $pass
 
 if (!$passwordValid) {
     apiResponse(401, ['status' => 'error', 'message' => 'Nama atau password salah.']);
+}
+if ((int) $isVerified !== 1) {
+    apiResponse(403, [
+        'status' => 'error',
+        'code' => 'email_not_verified',
+        'email' => $storedEmail,
+        'message' => 'Email belum diverifikasi. Masukkan kode yang dikirim ke email Anda.'
+    ]);
 }
 
 $updateLoginCount = mysqli_prepare(

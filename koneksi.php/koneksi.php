@@ -1,4 +1,30 @@
 <?php
+// Load local secrets for XAMPP while keeping host-provided environment variables authoritative.
+$envFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
+if (is_file($envFile)) {
+    $envLines = file($envFile, FILE_IGNORE_NEW_LINES);
+    if ($envLines === false) {
+        error_log('Unable to read the application .env file.');
+    } else {
+        foreach ($envLines as $envLine) {
+            $envLine = trim($envLine);
+            if ($envLine === '' || $envLine[0] === '#' || !preg_match('/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/', $envLine, $matches)) {
+                continue;
+            }
+
+            $name = $matches[1];
+            $value = trim($matches[2]);
+            if (strlen($value) >= 2 && ($value[0] === '"' || $value[0] === "'") && $value[0] === $value[strlen($value) - 1]) {
+                $value = substr($value, 1, -1);
+            }
+            if (getenv($name) === false) {
+                putenv($name . '=' . $value);
+                $_ENV[$name] = $value;
+            }
+        }
+    }
+}
+
 mysqli_report(MYSQLI_REPORT_OFF);
 
 $getDatabaseEnv = static function (array $names, string $default, bool $allowEmpty = false): string {

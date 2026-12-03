@@ -265,6 +265,7 @@ html, body {
 
 #loginForm[hidden],
 #registerForm[hidden],
+#verifyEmailForm[hidden],
 #adminGateForm[hidden],
 #adminLoginForm[hidden] {
     display: none;

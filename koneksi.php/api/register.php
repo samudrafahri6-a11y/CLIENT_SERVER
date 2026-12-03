@@ -6,6 +6,7 @@ apiRequireDatabase();
 $data = apiReadJson();
 
 $username = $data['nama'] ?? '';
+$email = $data['email'] ?? '';
 $gender = $data['jenis_kelamin'] ?? '';
 $ageGroup = $data['kelompok_umur'] ?? '';
 $country = $data['negara'] ?? '';
@@ -17,6 +18,7 @@ $confirmation = $data['konfirmasi_password'] ?? '';
 
 if (
     !is_string($username) ||
+    !is_string($email) ||
     !is_string($gender) ||
     !is_string($ageGroup) ||
     !is_string($country) ||
@@ -33,6 +35,7 @@ if (
 }
 
 $username = trim($username);
+$email = strtolower(trim($email));
 $gender = trim($gender);
 $ageGroup = trim($ageGroup);
 $country = trim($country);
@@ -42,6 +45,9 @@ $district = trim($district);
 
 if ($username === '' || strlen($username) > 100) {
     apiResponse(422, ['status' => 'error', 'message' => 'Nama pengguna wajib diisi (maksimal 100 karakter).']);
+}
+if (strlen($email) > 191 || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+    apiResponse(422, ['status' => 'error', 'message' => 'Masukkan alamat email yang valid.']);
 }
 if (!in_array($gender, ['Laki-laki', 'Perempuan', 'Tidak ingin menyebutkan'], true)) {
     apiResponse(422, ['status' => 'error', 'message' => 'Pilih gender yang tersedia.']);
@@ -94,21 +100,45 @@ if ($usernameExists) {
     apiResponse(409, ['status' => 'error', 'message' => 'Nama pengguna sudah digunakan.']);
 }
 
+$checkEmail = mysqli_prepare($conn, 'SELECT username FROM profil_pengguna WHERE email = ? LIMIT 1');
+if (!$checkEmail) {
+    apiResponse(500, ['status' => 'error', 'message' => 'Pendaftaran belum dapat diproses.']);
+}
+mysqli_stmt_bind_param($checkEmail, 's', $email);
+$emailCheckSucceeded = mysqli_stmt_execute($checkEmail);
+mysqli_stmt_store_result($checkEmail);
+$emailExists = mysqli_stmt_num_rows($checkEmail) > 0;
+mysqli_stmt_close($checkEmail);
+
+if (!$emailCheckSucceeded) {
+    apiResponse(500, ['status' => 'error', 'message' => 'Pendaftaran belum dapat diproses.']);
+}
+if ($emailExists) {
+    apiResponse(409, ['status' => 'error', 'message' => 'Alamat email sudah digunakan.']);
+}
+
 $passwordHash = password_hash($password, PASSWORD_DEFAULT);
 if ($passwordHash === false) {
     apiResponse(500, ['status' => 'error', 'message' => 'Password belum dapat diproses.']);
 }
+
+$otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+$otpHash = password_hash($otp, PASSWORD_DEFAULT);
+if ($otpHash === false) {
+    apiResponse(500, ['status' => 'error', 'message' => 'Kode verifikasi belum dapat dibuat.']);
+}
+$otpExpiresAt = gmdate('Y-m-d H:i:s', time() + 600);
 
 if (!mysqli_begin_transaction($conn)) {
     apiResponse(500, ['status' => 'error', 'message' => 'Pendaftaran belum dapat dimulai.']);
 }
 $insertLogin = mysqli_prepare(
     $conn,
-    'INSERT INTO login (username, password, jenis_kelamin, kelompok_umur, negara, provinsi, kota_kabupaten, kecamatan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO login (username, password, jenis_kelamin, kelompok_umur, negara, provinsi, kota_kabupaten, kecamatan, is_verified, otp_code, otp_expired_at, otp_attempts, otp_sent_at, otp_resend_count, otp_resend_window_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 0, UTC_TIMESTAMP(), 0, UTC_TIMESTAMP())'
 );
 $insertProfile = mysqli_prepare(
     $conn,
-    'INSERT INTO profil_pengguna (username, lokasi) VALUES (?, ?)'
+    'INSERT INTO profil_pengguna (username, email, lokasi) VALUES (?, ?, ?)'
 );
 
 if (!$insertLogin || !$insertProfile) {
@@ -122,7 +152,7 @@ if (!$insertLogin || !$insertProfile) {
 $lokasiLengkap = implode(', ', array_filter([$district, $regency, $province, $country]));
 mysqli_stmt_bind_param(
     $insertLogin,
-    'ssssssss',
+    'ssssssssss',
     $username,
     $passwordHash,
     $gender,
@@ -130,18 +160,21 @@ mysqli_stmt_bind_param(
     $country,
     $province,
     $regency,
-    $district
+    $district,
+    $otpHash,
+    $otpExpiresAt
 );
 $loginSaved = mysqli_stmt_execute($insertLogin);
 
 if ($loginSaved) {
-    mysqli_stmt_bind_param($insertProfile, 'ss', $username, $lokasiLengkap);
+    mysqli_stmt_bind_param($insertProfile, 'sss', $username, $email, $lokasiLengkap);
     $profileSaved = mysqli_stmt_execute($insertProfile);
 } else {
     $profileSaved = false;
 }
 
 $loginError = mysqli_stmt_errno($insertLogin);
+$profileError = mysqli_stmt_errno($insertProfile);
 mysqli_stmt_close($insertLogin);
 mysqli_stmt_close($insertProfile);
 
@@ -153,7 +186,18 @@ if (!$loginSaved || !$profileSaved) {
             'message' => 'Nama pengguna sudah digunakan.'
         ]);
     }
+    if ($profileError === 1062) {
+        apiResponse(409, ['status' => 'error', 'message' => 'Alamat email sudah digunakan.']);
+    }
     apiResponse(500, ['status' => 'error', 'message' => 'Pendaftaran belum dapat disimpan.']);
+}
+
+if (!apiSendVerificationEmail($email, $otp)) {
+    mysqli_rollback($conn);
+    apiResponse(503, [
+        'status' => 'error',
+        'message' => 'Email kode verifikasi gagal dikirim. Periksa konfigurasi SMTP lalu coba lagi.'
+    ]);
 }
 
 if (!mysqli_commit($conn)) {
@@ -162,5 +206,6 @@ if (!mysqli_commit($conn)) {
 }
 apiResponse(201, [
     'status' => 'success',
-    'message' => 'Pendaftaran berhasil. Silakan login.'
+    'message' => 'Kode verifikasi telah dikirim ke email Anda.',
+    'data' => ['email' => $email]
 ]);

@@ -11,7 +11,14 @@ CREATE TABLE IF NOT EXISTS login (
     provinsi VARCHAR(150) NOT NULL DEFAULT '',
     kota_kabupaten VARCHAR(150) NOT NULL DEFAULT '',
     kecamatan VARCHAR(150) NOT NULL DEFAULT '',
-    jumlah_login INT UNSIGNED NOT NULL DEFAULT 0
+    jumlah_login INT UNSIGNED NOT NULL DEFAULT 0,
+    is_verified TINYINT(1) NOT NULL DEFAULT 0,
+    otp_code VARCHAR(255) DEFAULT NULL,
+    otp_expired_at DATETIME DEFAULT NULL,
+    otp_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    otp_sent_at DATETIME DEFAULT NULL,
+    otp_resend_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    otp_resend_window_at DATETIME DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE login
@@ -25,7 +32,17 @@ ALTER TABLE login
     ADD COLUMN IF NOT EXISTS kecamatan VARCHAR(150) NOT NULL DEFAULT '' AFTER kota_kabupaten,
     ADD COLUMN IF NOT EXISTS jenis_kelamin VARCHAR(30) NOT NULL DEFAULT '' AFTER password,
     ADD COLUMN IF NOT EXISTS kelompok_umur VARCHAR(30) NOT NULL DEFAULT '' AFTER jenis_kelamin,
-    ADD COLUMN IF NOT EXISTS jumlah_login INT UNSIGNED NOT NULL DEFAULT 0 AFTER kecamatan;
+    ADD COLUMN IF NOT EXISTS jumlah_login INT UNSIGNED NOT NULL DEFAULT 0 AFTER kecamatan,
+    ADD COLUMN IF NOT EXISTS is_verified TINYINT(1) NOT NULL DEFAULT 1 AFTER jumlah_login,
+    ADD COLUMN IF NOT EXISTS otp_code VARCHAR(255) DEFAULT NULL AFTER is_verified,
+    ADD COLUMN IF NOT EXISTS otp_expired_at DATETIME DEFAULT NULL AFTER otp_code,
+    ADD COLUMN IF NOT EXISTS otp_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER otp_expired_at,
+    ADD COLUMN IF NOT EXISTS otp_sent_at DATETIME DEFAULT NULL AFTER otp_attempts,
+    ADD COLUMN IF NOT EXISTS otp_resend_count TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER otp_sent_at,
+    ADD COLUMN IF NOT EXISTS otp_resend_window_at DATETIME DEFAULT NULL AFTER otp_resend_count;
+
+-- Existing accounts stay usable; newly created registrations use the false default.
+ALTER TABLE login ALTER COLUMN is_verified SET DEFAULT 0;
 
 ALTER TABLE login ENGINE=InnoDB;
 

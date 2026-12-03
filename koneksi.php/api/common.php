@@ -48,6 +48,64 @@ function apiRequireDatabase()
     }
 }
 
+function apiSendVerificationEmail(string $recipient, string $code): bool
+{
+    $autoload = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR . 'autoload.php';
+    if (!is_file($autoload)) {
+        error_log('Verification email delivery failed: Composer dependencies are not installed.');
+        return false;
+    }
+    require_once $autoload;
+
+    $host = getenv('SMTP_HOST') ?: '';
+    $username = getenv('SMTP_USERNAME') ?: '';
+    $password = preg_replace('/\s+/', '', getenv('SMTP_PASSWORD') ?: '');
+    $port = filter_var(getenv('SMTP_PORT') ?: '587', FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 65535]
+    ]);
+    $fromAddress = getenv('MAIL_FROM_ADDRESS') ?: $username;
+    $fromName = getenv('MAIL_FROM_NAME') ?: 'Rasa Nusantara';
+
+    if (
+        $host === '' ||
+        $username === '' ||
+        $password === '' ||
+        $port === false ||
+        filter_var($recipient, FILTER_VALIDATE_EMAIL) === false ||
+        filter_var($fromAddress, FILTER_VALIDATE_EMAIL) === false
+    ) {
+        error_log('Verification email delivery failed: SMTP configuration is incomplete or invalid.');
+        return false;
+    }
+
+    try {
+        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+        $mail->isSMTP();
+        $mail->Host = $host;
+        $mail->SMTPAuth = true;
+        $mail->Username = $username;
+        $mail->Password = $password;
+        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = $port;
+        $mail->Timeout = 10;
+        $mail->CharSet = \PHPMailer\PHPMailer\PHPMailer::CHARSET_UTF8;
+        $mail->setFrom($fromAddress, $fromName);
+        $mail->addAddress($recipient);
+        $mail->isHTML(true);
+        $mail->Subject = 'Kode verifikasi akun Rasa Nusantara';
+        $mail->Body = '<p>Gunakan kode berikut untuk memverifikasi akun Anda:</p>'
+            . '<p style="font-size:28px;font-weight:bold;letter-spacing:6px">'
+            . htmlspecialchars($code, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+            . '</p><p>Kode berlaku selama 10 menit. Jika Anda tidak mendaftar, abaikan email ini.</p>';
+        $mail->AltBody = "Kode verifikasi akun Rasa Nusantara: {$code}\nKode berlaku selama 10 menit.";
+        $mail->send();
+        return true;
+    } catch (\PHPMailer\PHPMailer\Exception $error) {
+        error_log('Verification email delivery failed: ' . $error->getMessage());
+        return false;
+    }
+}
+
 function apiRequireAdminSession()
 {
     global $conn;

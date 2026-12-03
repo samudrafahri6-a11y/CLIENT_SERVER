@@ -1,3 +1,10 @@
+FROM composer:2 AS dependencies
+
+WORKDIR /app
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader
+
 FROM php:8.3-apache
 
 WORKDIR /var/www/html
@@ -6,6 +13,7 @@ RUN docker-php-ext-install mysqli \
     && a2enmod rewrite
 
 COPY . /var/www/html
+COPY --from=dependencies /app/vendor/ /var/www/html/vendor/
 
 RUN printf '%s\n' \
     '<Directory /var/www/html>' \
