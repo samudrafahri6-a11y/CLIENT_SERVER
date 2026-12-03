@@ -9,7 +9,10 @@ FROM php:8.3-apache
 
 WORKDIR /var/www/html
 
-RUN docker-php-ext-install mysqli \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libcurl4-openssl-dev \
+    && docker-php-ext-install mysqli curl \
+    && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite
 
 COPY . /var/www/html
