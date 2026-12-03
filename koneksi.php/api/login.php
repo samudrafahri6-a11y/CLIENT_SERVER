@@ -25,14 +25,21 @@ $statement = mysqli_prepare($conn, '
     LIMIT 1
 ');
 if (!$statement) {
+    error_log('Login lookup preparation failed: ' . mysqli_error($conn));
     apiResponse(500, ['status' => 'error', 'message' => 'Login belum dapat diproses.']);
 }
 
 mysqli_stmt_bind_param($statement, 's', $username);
 $querySucceeded = mysqli_stmt_execute($statement);
+if (!$querySucceeded) {
+    $queryError = mysqli_stmt_error($statement);
+    mysqli_stmt_close($statement);
+    error_log('Login lookup execution failed: ' . $queryError);
+    apiResponse(500, ['status' => 'error', 'message' => 'Login belum dapat diproses.']);
+}
 $storedEmail = null;
 mysqli_stmt_bind_result($statement, $storedPassword, $isVerified, $storedEmail);
-$userFound = $querySucceeded && mysqli_stmt_fetch($statement);
+$userFound = mysqli_stmt_fetch($statement);
 mysqli_stmt_close($statement);
 
 $passwordValid = $userFound && password_verify($password, $storedPassword);
