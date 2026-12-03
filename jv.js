@@ -509,9 +509,70 @@ let loggedIn = false;
 let favoriteOnly = false;
 let sessionCheckFailed = false;
 const recipeImagePlaceholder = 'makanan-placeholder.svg';
+const localFoodImages = [
+    { province: 'Gorontalo', food: 'Bilenthango', file: 'Bilenthango.jpg', aliases: ['Ikan Bilenthango'] },
+    { province: 'Gorontalo', food: 'Binte Biluhuta', file: 'Binte Biluhuta.jpg' },
+    { province: 'Gorontalo', food: 'Ikan Iloni', file: 'Ikan Iloni.jpg', aliases: ['Iloni'] },
+    { province: 'Gorontalo', food: 'Ilabulo', file: 'Ilabulo.jpg' },
+    { province: 'Maluku', food: 'Colo colo', file: 'Colo colo.jpg', aliases: ['Colo-colo', 'Sambal Colo-colo'] },
+    { province: 'Maluku', food: 'Ikan Asar', file: 'Ikan Asar.jpg' },
+    { province: 'Maluku', food: 'Ikan Kuah Kuning', file: 'Ikan Kuah Kuning.jpg' },
+    { province: 'Maluku', food: 'Kohu-kohu', file: 'Kohu-kohu.jpg' },
+    { province: 'Maluku', food: 'Nasi Lapola', file: 'Nasi Lapola.jpg' },
+    { province: 'Maluku', food: 'Papeda', file: 'Papeda.jpg' },
+    { province: 'Maluku', food: 'Sagu lempeng', file: 'Sagu lempeng.jpg' },
+    { province: 'Maluku Utara', food: 'Bagea', file: 'Bagea.jpg' },
+    { province: 'Maluku Utara', food: 'Gohu Ikan', file: 'Gohu Ikan.jpg' },
+    { province: 'Maluku Utara', food: 'Papeda', file: 'Papeda.jpg' },
+    { province: 'Papua', food: 'Bakar batu', file: 'Bakar batu.jpg' },
+    { province: 'Papua', food: 'Kue Lontar', file: 'Kue Lontar.jpg' },
+    { province: 'Papua', food: 'Papeda', file: 'Papeda.jpg' },
+    { province: 'Papua', food: 'Ulat Sagu', file: 'Ulat Sagu.jpg' },
+    { province: 'Papua Barat', food: 'Aunu Senebre', file: 'Aunu Senebre.jpg' },
+    { province: 'Papua Barat', food: 'Papeda', file: 'Papeda.jpg' },
+    { province: 'Papua Barat Daya', food: 'Ikan Kuning', file: 'ikan kuning.jpg', aliases: ['Ikan Kuah Kuning'] },
+    { province: 'Papua Barat Daya', food: 'Papeda', file: 'Papeda.jpg' },
+    { province: 'Papua Pegunungan', food: 'Bakar Batu', file: 'Bakar Batu.jpg' },
+    { province: 'Papua Pegunungan', food: 'Hipere', file: 'Hipere.jpg' },
+    { province: 'Papua Pegunungan', food: 'Udang Selingkuh', file: 'Udang Selingkuh.jpg' },
+    { province: 'Papua Selatan', food: 'Papeda', file: 'Papeda.jpg' },
+    { province: 'Papua Selatan', food: 'Sagu Bakar', file: 'Sagu Bakar.jpg' },
+    { province: 'Papua Tengah', food: 'Bakar batu', file: 'Bakar batu.jpg' },
+    { province: 'Papua Tengah', food: 'Papeda', file: 'Papeda.jpg' },
+    { province: 'Sulawesi Utara', food: 'Brenebon', file: 'Brenebon.jpg' },
+    { province: 'Sulawesi Utara', food: 'Cakalang Fufu', file: 'Cakalang Fufu.jpg' },
+    { province: 'Sulawesi Utara', food: 'Ikan Woku', file: 'ikan woku.jpg', aliases: ['Woku'] },
+    { province: 'Sulawesi Utara', food: 'Klappertaart', file: 'Klappertaart.jpg' },
+    { province: 'Sulawesi Utara', food: 'Panada', file: 'Panada.jpg' },
+    { province: 'Sulawesi Utara', food: 'Rica Rica', file: 'Rica Rica.jpg', aliases: ['Rica-rica', 'Ayam Rica-rica'] },
+    { province: 'Sulawesi Utara', food: 'Tinutuan', file: 'Tinutuan.jpg' }
+];
 const provinceIntros = {
     Papua: 'Dari papeda berbahan sagu hingga bakar batu, hidangan Papua mencerminkan bahan dan cara masak setempat.'
 };
+
+function kunciPencocokanGambar(value) {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('id-ID')
+        .replace(/[^a-z0-9]/g, '');
+}
+
+function urlGambarLokal(image) {
+    return `Foto%20Roti/${encodeURIComponent(`Provinsi ${image.province}`)}/${encodeURIComponent(image.file)}`;
+}
+
+function gambarLokal(recipe) {
+    const province = kunciPencocokanGambar(recipe.nama_provinsi);
+    const food = kunciPencocokanGambar(recipe.nama_makanan);
+    const image = localFoodImages.find((item) =>
+        kunciPencocokanGambar(item.province) === province
+        && [item.food, ...(item.aliases || [])].some((name) => kunciPencocokanGambar(name) === food)
+    );
+
+    return image ? urlGambarLokal(image) : '';
+}
 
 function aturPengantarProvinsi(name) {
     const intro = provinceIntros[name] || '';
@@ -721,7 +782,8 @@ async function muatProvinsi() {
         const provinceName = shape.dataset.province;
         const province = provinceData.find((item) => item.nama_provinsi === provinceName);
         if (!province) return;
-        const hasRecipes = Boolean(Number(province.has_recipes));
+        const hasRecipes = Boolean(Number(province.has_recipes))
+            || localFoodImages.some((image) => image.province === provinceName);
         shape.setAttribute('aria-hidden', 'true');
         shape.dataset.id = province.id;
         shape.dataset.hasRecipes = String(hasRecipes);
@@ -740,7 +802,8 @@ async function muatProvinsi() {
         const provinceName = dot.dataset.dot;
         const province = provinceData.find((item) => item.nama_provinsi === provinceName);
         if (!province) return;
-        const hasRecipes = Boolean(Number(province.has_recipes));
+        const hasRecipes = Boolean(Number(province.has_recipes))
+            || localFoodImages.some((image) => image.province === provinceName);
         dot.dataset.id = province.id;
         dot.dataset.hasRecipes = String(hasRecipes);
         const hitArea = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
@@ -757,8 +820,8 @@ async function muatProvinsi() {
         dot.setAttribute(
             'aria-label',
             hasRecipes
-                ? `${provinceName}, resep tersedia. Lihat resep.`
-                : `${provinceName}, resep belum tersedia. Pilih untuk melihat pemberitahuan.`
+                ? `${provinceName}, foto makanan atau resep tersedia. Lihat hidangan.`
+                : `${provinceName}, foto makanan dan resep belum tersedia.`
         );
         const icon = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         icon.classList.add('province-dot-icon');
@@ -871,17 +934,27 @@ async function muatFavorit() {
 
 function renderRecipes(recipes) {
     const searchTerm = recipeSearch.value.trim();
-    recipeStatus.textContent = recipes.length
+    const searchKey = kunciPencocokanGambar(searchTerm);
+    const localPhotos = !favoriteOnly && selectedProvinceName
+        ? localFoodImages.filter((image) =>
+            kunciPencocokanGambar(image.province) === kunciPencocokanGambar(selectedProvinceName)
+            && (!searchKey || [image.food, ...(image.aliases || [])]
+                .some((name) => kunciPencocokanGambar(name).includes(searchKey)))
+            && !recipes.some((recipe) => gambarLokal(recipe) === urlGambarLokal(image))
+        )
+        : [];
+    const visibleCount = recipes.length + localPhotos.length;
+    recipeStatus.textContent = visibleCount
         ? favoriteOnly
             ? `${recipes.length} hidangan favorit`
             : selectedProvinceName && !searchTerm
-                ? `${recipes.length} hidangan dari ${selectedProvinceName}`
-                : `${recipes.length} hidangan${searchTerm ? ' cocok dengan pencarian' : ''}`
+                ? `${visibleCount} hidangan dari ${selectedProvinceName}`
+                : `${visibleCount} hidangan${searchTerm ? ' cocok dengan pencarian' : ''}`
         : searchTerm
-            ? 'Tidak ada resep yang cocok dengan pencarian.'
+            ? 'Tidak ada hidangan yang cocok dengan pencarian.'
             : selectedProvinceName
-                ? `Resep provinsi ini belum tersedia (${selectedProvinceName}).`
-                : 'Belum ada resep.';
+                ? `Belum ada foto atau resep untuk ${selectedProvinceName}.`
+                : 'Belum ada hidangan.';
     recipeGrid.innerHTML = '';
 
     recipes.forEach((recipe) => {
@@ -889,9 +962,10 @@ function renderRecipes(recipes) {
         card.className = 'recipe-card';
         const category = jenisHidangan(recipe);
         const isFavorite = favoriteOnly || Number(recipe.is_favorite) === 1;
+        const imageSrc = gambarLokal(recipe) || recipe.gambar || recipeImagePlaceholder;
         card.innerHTML = `
             <button type="button" class="recipe-card-open" data-detail="${escapeHtml(recipe.id)}" aria-label="Buka resep ${escapeHtml(recipe.nama_makanan)}">
-                <img src="${escapeHtml(recipe.gambar || recipeImagePlaceholder)}" alt="">
+                <img src="${escapeHtml(imageSrc)}" alt="${escapeHtml(recipe.nama_makanan)}">
                 <span class="recipe-card-body">
                     <span class="recipe-card-heading">
                         <span class="recipe-card-title">${escapeHtml(recipe.nama_makanan)}</span>
@@ -904,6 +978,20 @@ function renderRecipes(recipes) {
             <button type="button" class="favorite-icon-button${isFavorite ? ' aktif' : ''}" data-favorite="${escapeHtml(recipe.id)}" aria-label="${isFavorite ? 'Hapus' : 'Tambahkan'} ${escapeHtml(recipe.nama_makanan)} ${isFavorite ? 'dari' : 'ke'} favorit" aria-pressed="${isFavorite}" title="${isFavorite ? 'Hapus dari favorit' : 'Tambahkan ke favorit'}">
                 <span aria-hidden="true">${isFavorite ? '♥' : '♡'}</span>
             </button>
+        `;
+        pasangFallbackGambar(card.querySelector('img'));
+        recipeGrid.appendChild(card);
+    });
+
+    localPhotos.forEach((image) => {
+        const card = document.createElement('article');
+        card.className = 'recipe-card recipe-photo-card';
+        card.innerHTML = `
+            <img src="${escapeHtml(urlGambarLokal(image))}" alt="${escapeHtml(image.food)}">
+            <div>
+                <h3 class="recipe-card-title">${escapeHtml(image.food)}</h3>
+                <span class="recipe-photo-caption">Foto makanan khas ${escapeHtml(image.province)}</span>
+            </div>
         `;
         pasangFallbackGambar(card.querySelector('img'));
         recipeGrid.appendChild(card);
@@ -1066,9 +1154,10 @@ async function bukaDetail(id) {
         const sourceNote = recipeSources.length
             ? `<p class="recipe-source">Sumber resep: ${recipeSources.map((source) => `<a href="${escapeHtml(source)}" target="_blank" rel="noopener noreferrer">Buka referensi</a>`).join(' · ')}</p>`
             : '';
-        const placeholderClass = recipe.gambar ? '' : ' placeholder';
+        const imageSrc = gambarLokal(recipe) || recipe.gambar || recipeImagePlaceholder;
+        const placeholderClass = imageSrc === recipeImagePlaceholder ? ' placeholder' : '';
         recipeDetail.innerHTML = `
-            <img class="recipe-detail-image${placeholderClass}" src="${escapeHtml(recipe.gambar || recipeImagePlaceholder)}" alt="${escapeHtml(recipe.nama_makanan)}">
+            <img class="recipe-detail-image${placeholderClass}" src="${escapeHtml(imageSrc)}" alt="${escapeHtml(recipe.nama_makanan)}">
             <p class="section-kicker">${escapeHtml(recipe.nama_provinsi)}</p>
             <h2>${escapeHtml(recipe.nama_makanan)}</h2>
             <p>${escapeHtml(recipe.deskripsi)}</p>
