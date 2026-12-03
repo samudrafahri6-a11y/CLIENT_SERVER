@@ -29,16 +29,19 @@ $statement = mysqli_prepare($conn, '
     FOR UPDATE
 ');
 if (!$statement) {
+    error_log('Email verification lookup preparation failed: ' . mysqli_error($conn));
     mysqli_rollback($conn);
     apiResponse(500, ['status' => 'error', 'message' => 'Verifikasi belum dapat diproses.']);
 }
 mysqli_stmt_bind_param($statement, 's', $email);
 $querySucceeded = mysqli_stmt_execute($statement);
+$queryError = $querySucceeded ? '' : mysqli_stmt_error($statement);
 $result = $querySucceeded ? mysqli_stmt_get_result($statement) : false;
 $account = $result ? mysqli_fetch_assoc($result) : null;
 mysqli_stmt_close($statement);
 
 if (!$querySucceeded) {
+    error_log('Email verification lookup execution failed: ' . $queryError);
     mysqli_rollback($conn);
     apiResponse(500, ['status' => 'error', 'message' => 'Verifikasi belum dapat diproses.']);
 }
