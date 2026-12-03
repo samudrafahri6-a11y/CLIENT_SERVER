@@ -44,6 +44,9 @@ ALTER TABLE login
 -- Existing accounts stay usable; newly created registrations use the false default.
 ALTER TABLE login ALTER COLUMN is_verified SET DEFAULT 0;
 
+ALTER TABLE login
+    MODIFY username VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL;
+
 ALTER TABLE login ENGINE=InnoDB;
 
 SET @username_unique_exists = (
@@ -73,6 +76,9 @@ CREATE TABLE IF NOT EXISTS profil_pengguna (
 ALTER TABLE profil_pengguna
     MODIFY email VARCHAR(191) DEFAULT NULL,
     MODIFY lokasi VARCHAR(600) NOT NULL;
+
+ALTER TABLE profil_pengguna
+    MODIFY username VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL;
 
 CREATE TABLE IF NOT EXISTS admin (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
